@@ -6,6 +6,7 @@ include {
     concatenate_error_model_reads
     learn_errors
     dada2_denoise_independent
+    dada2_denoise_gpu
     dada2_make_seqtab
     dada2_remove_chimeras
     dada2_filter_asvs
@@ -45,10 +46,22 @@ workflow DADA2_WORKFLOW {
             tuple(sampleID, fastq, error_model)
         }
 
-    dada2_denoise_independent(denoise_input_ch)
+    def denoised_rds_ch
+    def denoise_stats_ch
+
+    if (params.denoise_backend == 'gpu') {
+        dada2_denoise_gpu(denoise_input_ch)
+        denoised_rds_ch  = dada2_denoise_gpu.out.dada_rds
+        denoise_stats_ch = dada2_denoise_gpu.out.denoise_stats
+    }
+    else {
+        dada2_denoise_independent(denoise_input_ch)
+        denoised_rds_ch  = dada2_denoise_independent.out.dada_rds
+        denoise_stats_ch = dada2_denoise_independent.out.denoise_stats
+    }
 
     dada2_make_seqtab(
-        dada2_denoise_independent.out.dada_rds
+        denoised_rds_ch
             .map { sampleID, rds -> rds }
             .collect()
     )
@@ -66,7 +79,7 @@ workflow DADA2_WORKFLOW {
 
     dada2_stats(
         dada2_filter_ccs.out.filter_stats.collect(),
-        dada2_denoise_independent.out.denoise_stats.collect(),
+        denoise_stats_ch.collect(),
         dada2_remove_chimeras.out.seqtab_nochim_rds,
         dada2_filter_asvs.out.seqtab_filtered_rds,
         metadata_ch

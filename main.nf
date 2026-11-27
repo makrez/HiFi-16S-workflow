@@ -4,6 +4,7 @@ include {
     parseRequestedDbs
     validateDownloadParams
     validatePreprocessParams
+    validateDenoiseParams
     validateTaxonomyParams
     buildRunLog
 } from './modules/validation'
@@ -137,6 +138,8 @@ workflow {
             DOWNLOAD_DATABASES(db_manifest, requested_dbs)
         }
         else {
+            validateDenoiseParams(params)
+
             validateTaxonomyParams(params, db_manifest)
 
             def n_sample = validatePreprocessParams(params)
