@@ -132,7 +132,7 @@ process dada2_denoise_independent {
 process dada2_denoise_gpu {
     label 'gpu'
     // No conda: the dada2-gpu binary/wrapper only exists inside this container.
-    container "makrezdocker/dada2-gpu:0.1.0"
+    container "makrezdocker/dada2-gpu:0.1.2"
     containerOptions '--nv'
 
     publishDir "${params.outdir}/dada2/denoised", pattern: '*.dada.rds', mode: params.publish_dir_mode
