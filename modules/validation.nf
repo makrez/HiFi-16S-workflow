@@ -54,6 +54,19 @@ def validatePreprocessParams(params) {
     return n_sample
 }
 
+def validateDenoiseParams(params) {
+    def allowed = ['cpu', 'gpu']
+    if (!allowed.contains(params.denoise_backend)) {
+        error "Invalid --denoise_backend '${params.denoise_backend}'. Allowed values: ${allowed.join(', ')}"
+    }
+
+    if (params.denoise_backend == 'gpu' && !params.enable_container) {
+        error """GPU denoising (--denoise_backend gpu) requires a container profile, but containers are disabled.
+The dada2-gpu wrapper/binary (denoise_gpu.R) only exists inside container makrezdocker/dada2-gpu:0.1.0.
+Run with -profile docker or -profile singularity (GPU runs additionally need --nv), or set --denoise_backend cpu."""
+    }
+}
+
 def validateTaxonomyParams(params, db_manifest) {
     def selected_dbs = params.nb_databases instanceof String
         ? params.nb_databases.split(',')*.trim().findAll()
@@ -87,6 +100,7 @@ Downsample reads per sample (0 = disabled): ${params.downsample}
 Trim primers with cutadapt: ${trim_cutadapt}
 Forward primer: ${params.forward_p}
 Reverse primer: ${params.reverse_p}
+Denoise backend: ${params.denoise_backend}
 Output directory: ${params.outdir}
 Execution profile uses conda: ${params.enable_conda}
 Execution profile uses containers: ${params.enable_container}

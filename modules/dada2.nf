@@ -129,6 +129,40 @@ process dada2_denoise_independent {
     """
 }
 
+process dada2_denoise_gpu {
+    label 'gpu'
+    // No conda: the dada2-gpu binary/wrapper only exists inside this container.
+    container "makrezdocker/dada2-gpu:0.1.2"
+    containerOptions '--nv'
+
+    publishDir "${params.outdir}/dada2/denoised", pattern: '*.dada.rds', mode: params.publish_dir_mode
+
+
+    input:
+    tuple val(sampleID), path(filtered_fastq), path(error_model)
+
+    output:
+    tuple val(sampleID), path("${sampleID}.dada.rds"), emit: dada_rds
+    path "${sampleID}.denoise_stats.tsv", emit: denoise_stats
+
+    script:
+    def omegaCArg = params.omegac != null ? params.omegac : '1e-40'
+    def bandSizeArg = params.band_size != null ? params.band_size : '16'
+    def hpGapArg = params.homopolymer_gap_penalty != null ? params.homopolymer_gap_penalty : 'NA'
+
+    """
+    export NXF_TASK_CPUS=${task.cpus}
+    export DADA2_GPU_BACKEND=cuda
+    denoise_gpu.R \\
+      ${filtered_fastq} \\
+      ${error_model} \\
+      ${sampleID}.dada.rds \\
+      ${omegaCArg} \\
+      ${bandSizeArg} \\
+      ${hpGapArg}
+    """
+}
+
 process dada2_make_seqtab {
 	label 'cpu16'
     conda (params.enable_conda ? "$projectDir/env/dada2.yml" : null)
