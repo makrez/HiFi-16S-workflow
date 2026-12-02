@@ -63,7 +63,7 @@ process QC_raw_stats {
     """
     set -euo pipefail
 
-    seqkit fx2tab -j ${task.cpus} -q --gc -l -H -n ${sampleFASTQ} | \\
+    seqkit fx2tab -j ${task.cpus} -q --gc -l -H -n -i ${sampleFASTQ} | \\
         awk -v sample="${sampleID}" 'BEGIN{FS=OFS="\\t"} NR==1{print \$0,"sample"} NR>1{print \$0,sample}' \\
         > ${sampleID}.seqkit.readstats.tsv
 
@@ -246,7 +246,7 @@ process QC_fastq_post_trim {
     """
     set -euo pipefail
 
-    seqkit fx2tab -j ${task.cpus} -q --gc -l -H -n ${trimmedFASTQ} | \\
+    seqkit fx2tab -j ${task.cpus} -q --gc -l -H -n -i ${trimmedFASTQ} | \\
         awk -v sample="${sampleID}" 'BEGIN{FS=OFS="\\t"} NR==1{print \$0,"sample"} NR>1{print \$0,sample}' \\
         > ${sampleID}.post_trim.seqkit.readstats.tsv
 
